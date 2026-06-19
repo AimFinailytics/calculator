@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: #1a1a2e;
+      font-family: sans-serif;
+    }
+
+    .calculator {
+      background: #16213e;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      width: 280px;
+    }
+
+    .display {
+      background: #0f3460;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 20px;
+      text-align: right;
+    }
+
+    .display .expression {
+      color: #a0aec0;
+      font-size: 13px;
+      min-height: 18px;
+      margin-bottom: 6px;
+    }
+
+    .display .result {
+      color: #e2e8f0;
+      font-size: 32px;
+      font-weight: 300;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    button {
+      padding: 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: filter 0.1s, transform 0.1s;
+    }
+
+    button:active { transform: scale(0.95); filter: brightness(0.85); }
+
+    .btn-num  { background: #1a1a2e; color: #e2e8f0; }
+    .btn-op   { background: #533483; color: #e2e8f0; }
+    .btn-eq   { background: #e94560; color: #fff; }
+    .btn-util { background: #0f3460; color: #a0aec0; }
+
+    .span-two { grid-column: span 2; }
+  </style>
+</head>
+<body>
+<div class="calculator">
+  <div class="display">
+    <div class="expression" id="expression"></div>
+    <div class="result" id="result">0</div>
+  </div>
+  <div class="buttons">
+    <button class="btn-util" onclick="clearAll()">AC</button>
+    <button class="btn-util" onclick="toggleSign()">+/-</button>
+    <button class="btn-util" onclick="percent()">%</button>
+    <button class="btn-op"   onclick="setOp('/')">÷</button>
+
+    <button class="btn-num" onclick="input('7')">7</button>
+    <button class="btn-num" onclick="input('8')">8</button>
+    <button class="btn-num" onclick="input('9')">9</button>
+    <button class="btn-op"  onclick="setOp('*')">×</button>
+
+    <button class="btn-num" onclick="input('4')">4</button>
+    <button class="btn-num" onclick="input('5')">5</button>
+    <button class="btn-num" onclick="input('6')">6</button>
+    <button class="btn-op"  onclick="setOp('-')">−</button>
+
+    <button class="btn-num" onclick="input('1')">1</button>
+    <button class="btn-num" onclick="input('2')">2</button>
+    <button class="btn-num" onclick="input('3')">3</button>
+    <button class="btn-op"  onclick="setOp('+')">+</button>
+
+    <button class="btn-num span-two" onclick="input('0')">0</button>
+    <button class="btn-num" onclick="inputDot()">.</button>
+    <button class="btn-eq"  onclick="calculate()">=</button>
+  </div>
+</div>
+
+<script>
+  let current = '0', prev = '', op = null, resetNext = false;
+
+  const display = () => {
+    document.getElementById('result').textContent = current;
+  };
+  const exprDisplay = (txt) => {
+    document.getElementById('expression').textContent = txt;
+  };
+
+  function input(digit) {
+    if (resetNext) { current = digit; resetNext = false; }
+    else current = current === '0' ? digit : current + digit;
+    display();
+  }
+
+  function inputDot() {
+    if (resetNext) { current = '0.'; resetNext = false; display(); return; }
+    if (!current.includes('.')) current += '.';
+    display();
+  }
+
+  function setOp(o) {
+    if (op && !resetNext) calculate(true);
+    prev = current;
+    op = o;
+    resetNext = true;
+    const sym = { '+':'+', '-':'−', '*':'×', '/':'÷' }[o];
+    exprDisplay(prev + ' ' + sym);
+  }
+
+  function calculate(chain = false) {
+    if (!op || !prev) return;
+    const a = parseFloat(prev), b = parseFloat(current);
+    let res;
+    switch (op) {
+      case '+': res = a + b; break;
+      case '-': res = a - b; break;
+      case '*': res = a * b; break;
+      case '/': res = b === 0 ? 'Error' : a / b; break;
+    }
+    const sym = { '+':'+', '-':'−', '*':'×', '/':'÷' }[op];
+    if (!chain) exprDisplay(prev + ' ' + sym + ' ' + current + ' =');
+    current = res === 'Error' ? 'Error' : String(parseFloat(res.toFixed(10)));
+    if (!chain) { op = null; prev = ''; }
+    resetNext = true;
+    display();
+  }
+
+  function clearAll() {
+    current = '0'; prev = ''; op = null; resetNext = false;
+    exprDisplay(''); display();
+  }
+
+  function toggleSign() {
+    current = String(parseFloat(current) * -1); display();
+  }
+
+  function percent() {
+    current = String(parseFloat(current) / 100); display();
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key >= '0' && e.key <= '9') input(e.key);
+    else if (e.key === '.') inputDot();
+    else if (e.key === '+') setOp('+');
+    else if (e.key === '-') setOp('-');
+    else if (e.key === '*') setOp('*');
+    else if (e.key === '/') { e.preventDefault(); setOp('/'); }
+    else if (e.key === 'Enter' || e.key === '=') calculate();
+    else if (e.key === 'Escape') clearAll();
+    else if (e.key === 'Backspace') {
+      current = current.length > 1 ? current.slice(0, -1) : '0';
+      display();
+    }
+  });
+</script>
+</body>
+</html>
